@@ -36,9 +36,9 @@ const Profile = () => {
       if (userString) {
         const user = JSON.parse(userString);
         setUserData({
-          name: user.name || 'User Name',
+          name: user.first_name || 'Tanmay',
           email: user.email || 'user@example.com',
-          phone: user.phone || '+91 9876543210',
+          phone: user.phone || user.mobile_number || '+91 9876543210',
           role: user.role || 'user',
           premiumSubscribed: user.premiumSubscribed || false,
         });

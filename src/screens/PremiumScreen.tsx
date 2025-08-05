@@ -6,12 +6,13 @@ import {
   ScrollView,
   TouchableOpacity,
   ImageBackground,
+  Alert,
 } from "react-native";
 import React, { useEffect, useState } from "react";
 import LinearGradient from "react-native-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { createSubscription } from "../utils/Api";
+import { createSubscription, getSubscripstionStatus } from "../utils/Api";
 
 const { width, height } = Dimensions.get("window");
 
@@ -39,8 +40,47 @@ const PlanOption = ({
   const isCurrentPlan = currentPlan?.toLowerCase() === title.toLowerCase();
 
   const handlePayment = async (title: string) => {
+    // try {
+    //   const token = await AsyncStorage.getItem("token");
+    //   const res = await createSubscription(title, token);
+
+    //   if (res?.url && res?.session_id) {
+    //     await AsyncStorage.setItem("subscription", title);
+    //     navigation.navigate("Payment", {
+    //       url: res.url,
+    //       session: res.session_id,
+    //     });
+    //   } else {
+    //     console.warn("Invalid response from server", res);
+    //   }
+    // } catch (error) {
+    //   console.error("error in handle payment", error);
+    // }
+
     try {
       const token = await AsyncStorage.getItem("token");
+      if (!token) {
+        Alert.alert("Please log in first.");
+        return;
+      }
+
+      // Check subscription status before proceeding
+      const status = await getSubscripstionStatus(token);
+
+      // If the user already has a premium plan and it's not expired
+      if (status.plan_type === "premium" && status.expires_at) {
+        const now = new Date();
+        const expires = new Date(status.expires_at);
+
+        if (expires > now) {
+          Alert.alert(
+            `You already have an active premium plan.`
+          );
+          return;
+        }
+      }
+
+      // Proceed to payment if not premium or expired
       const res = await createSubscription(title, token);
 
       if (res?.url && res?.session_id) {
@@ -54,6 +94,7 @@ const PlanOption = ({
       }
     } catch (error) {
       console.error("error in handle payment", error);
+      Alert.alert("Failed to initiate payment. Please try again.");
     }
   };
 
@@ -117,10 +158,39 @@ const PlanOption = ({
 const PremiumScreen = () => {
   const [currentPlan, setCurrentPlan] = useState<string | null>(null);
 
+  // useEffect(() => {
+  //   const fetchSubscription = async () => {
+  //     const plan = await AsyncStorage.getItem("subscription");
+  //     setCurrentPlan(plan);
+  //   };
+  //   fetchSubscription();
+  // }, []);
+
   useEffect(() => {
     const fetchSubscription = async () => {
-      const plan = await AsyncStorage.getItem("subscription");
-      setCurrentPlan(plan);
+      const token = await AsyncStorage.getItem("token");
+      if (!token) {
+        setCurrentPlan(null);
+        return;
+      }
+      try {
+        const status = await getSubscripstionStatus(token);
+        // If the user has a premium plan and it's not expired
+        // 
+        if (status.plan_type && status.expires_at) {
+          const now = new Date();
+          const expires = new Date(status.expires_at);
+          if (expires > now) {
+            setCurrentPlan(status.plan_type); // store the real plan type
+          } else {
+            setCurrentPlan(null);
+          }
+        } else {
+          setCurrentPlan(null);
+        }
+      } catch (error) {
+        setCurrentPlan(null);
+      }
     };
     fetchSubscription();
   }, []);
@@ -139,7 +209,7 @@ const PremiumScreen = () => {
       isPopular: false,
     },
     {
-      title: "7_day",
+      title: "7_days",
       price: "$7.99",
       features: [
         "Full access to all movies",
@@ -375,9 +445,5 @@ const styles = StyleSheet.create({
     fontSize: 40,
   },
 });
-
-
-
-
 
 

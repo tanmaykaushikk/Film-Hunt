@@ -75,6 +75,9 @@ const HomePage = () => {
   const genres = ["action", "comedy", "horror", "romance", "sci-fi"];
   const [fuse, setFuse] = useState<Fuse<Movie> | null>(null);
 
+  const capitalize = (str: string) => str.charAt(0).toUpperCase() + str.slice(1);
+  
+
   useEffect(() => {
     const fetchMovies = async () => {
       try {
@@ -191,17 +194,6 @@ const HomePage = () => {
   const handleMovieClick = async (item: Movie) => {
     try {
       if (isGuest) {
-        // Alert.alert(
-        //   "Login Required",
-        //   "Please login to view this movie.",
-        //   [
-        //     { text: "Cancel", style: "cancel" },
-        //     {
-        //       text: "Login",
-        //       onPress: () => navigation.navigate("Login"),
-        //     },
-        //   ]
-        // );
         Toast.show({
           type: 'info',
           text1: 'Login Required',
@@ -212,17 +204,6 @@ const HomePage = () => {
         return;
       }
       if (item.premium && !isPremiumSubscribed && !isAdmin) {
-        // Alert.alert(
-        //   "Premium Content",
-        //   "This movie requires a premium subscription. Would you like to subscribe?",
-        //   [
-        //     { text: "Cancel", style: "cancel" },
-        //     {
-        //       text: "Subscribe",
-        //       onPress: () => navigation.navigate("Premium"),
-        //     },
-        //   ]
-        // );
         Toast.show({
           type: 'info',
           text1: 'Premium Content',
@@ -398,7 +379,7 @@ const HomePage = () => {
                 <MovieList
                   isAdmin={isAdmin}
                   title="For You"
-                  data={trending}
+                  data={forYou}
                   handleClick={handleMovieClick}
                   isPremiumSubscribed={isPremiumSubscribed}
                   isGuest={isGuest}
@@ -408,7 +389,7 @@ const HomePage = () => {
                 {Object.entries(genreMovies).map(([genre, movies]) => (
                   <MovieList
                     key={genre}
-                    title={`${genre} Movies`}
+                   title={`${capitalize(genre)} Movies`}
                     isAdmin={isAdmin}
                     data={movies}
                     handleClick={handleMovieClick}
